@@ -15,14 +15,18 @@ onMounted(() => {
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; OpenStreetMap contributors'
   }).addTo(map);
+
+  setTimeout(() => {
+    map.invalidateSize();
+  }, 200);
 });
 </script>
 
 <style scoped>
 .map-container {
   width: 100%;
-  aspect-ratio: 16 / 9;
   max-width: 900px;
+  height: 500px;
   min-width: 0;
   min-height: 300px;
   display: flex;
