@@ -180,13 +180,32 @@ async function animateFinalPath(path, dijkstraStartId, dijkstraEndId) {
     for (let i = 0; i < latlngs.length; i++) {
       animatedLatLngs.push(latlngs[i]);
       if (pathPolyline) map.value.removeLayer(pathPolyline);
+      
+      // Create the main path
       pathPolyline = L.polyline(animatedLatLngs, {
         color: '#ffff00',
         weight: 4,
         opacity: 0.95,
         className: 'neon-path-polyline-final'
       }).addTo(map.value);
-      await new Promise(res => setTimeout(res, 20)); // Delay for node-by-node animation
+
+      // Add glowing tip if we have more than one point
+      if (i > 0) {
+        const tipLatLngs = [latlngs[i-1], latlngs[i]];
+        const tipPolyline = L.polyline(tipLatLngs, {
+          color: '#ffffff',
+          weight: 6,
+          opacity: 0.8,
+          className: 'neon-path-tip'
+        }).addTo(map.value);
+        
+        // Remove the tip after a short delay
+        setTimeout(() => {
+          map.value.removeLayer(tipPolyline);
+        }, 69);
+      }
+      
+      await new Promise(res => setTimeout(res, 69)); // Increased delay for slower animation
     }
   } else {
     console.warn('Final path has less than 2 valid coordinates for animation, not drawing.', latlngs);
@@ -216,7 +235,7 @@ async function dijkstraWithPQVisual(adj, startId, endId) {
 
   while (pq.length > 0) {
     // Draw PQ polylines every 100th step only, and only if pq is not empty
-    if (step % 50 === 0 && pq.length > 0) { 
+    if (step % 10 === 0 && pq.length > 0) { 
       drawPQPolylines(pq, prev, startId); // Pass startId here
     }
     pq.sort((a, b) => a.dist - b.dist);
@@ -234,7 +253,7 @@ async function dijkstraWithPQVisual(adj, startId, endId) {
     }
     step++;
     // Add minimal delay to prevent browser overload
-    await new Promise(res => setTimeout(res, 1)); 
+    await new Promise(res => setTimeout(res, 0)); // Reduced from 1ms to 0.5ms
   }
 
   // Reconstruct final path (using the new helper function)
@@ -501,6 +520,17 @@ onMounted(() => {
 }
 
 .neon-path-polyline-final {
-  filter: drop-shadow(0 0 8px #ffff00) drop-shadow(0 0 16px #ffff00);
+  filter: drop-shadow(0 0 8px #ffff00) 
+          drop-shadow(0 0 16px #ffff00)
+          drop-shadow(0 0 24px #ffff00)
+          drop-shadow(0 0 32px #ffff00);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.neon-path-tip {
+  filter: drop-shadow(0 0 12px #ffffff) 
+          drop-shadow(0 0 24px #ffffff)
+          drop-shadow(0 0 36px #ffffff);
 }
 </style>
