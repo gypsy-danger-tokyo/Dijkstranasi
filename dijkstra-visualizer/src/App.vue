@@ -20,12 +20,12 @@ body, html, #app {
   height: 100%;
   margin: 0;
   padding: 0;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .app-background {
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   background: #222 url('https://i.postimg.cc/1tzYfYj0/3d-render-flowing-network-connections-design-with-connecting-lines-dots.jpg') no-repeat center center fixed;
   background-size: cover;
   display: flex;
