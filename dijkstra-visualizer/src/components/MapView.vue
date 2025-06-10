@@ -24,21 +24,19 @@ onMounted(() => {
 
 <style scoped>
 .map-container {
-  width: 100%;
-  max-width: 900px;
-  height: 500px;
-  min-width: 0;
-  min-height: 300px;
+  width: 1280px;
+  height: 720px;
   display: flex;
   justify-content: center;
   align-items: center;
 }
 
 #map {
-  width: 100%;
-  height: 100%;
+  width: 1240px;   /* Slightly smaller for border/padding */
+  height: 680px;
   border-radius: 24px;
   box-shadow: 0 2px 16px rgba(0,0,0,0.10);
-  border: none;
+  border: 4px solid #333;
+  box-sizing: border-box;
 }
 </style>

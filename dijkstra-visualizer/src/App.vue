@@ -16,26 +16,30 @@ import MapView from './components/MapView.vue';
 
 <style>
 body, html, #app {
-  overflow-x: hidden;
-  width: 100vw;
+  width: 100%;
+  height: 100%;
   margin: 0;
   padding: 0;
+  overflow: hidden;
 }
 
 .app-background {
-  min-height: 100vh;
-  min-width: 100vw;
-  background: url('https://ibb.co/ZpsqKcqG') no-repeat center center fixed;
+  width: 100vw;
+  height: 100vh;
+  background: #222 url('https://i.postimg.cc/1tzYfYj0/3d-render-flowing-network-connections-design-with-connecting-lines-dots.jpg') no-repeat center center fixed;
   background-size: cover;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  position: relative;
 }
 
 .header-container {
-  margin-top: 40px;
-  margin-bottom: 24px;
+  position: absolute;
+  top: 40px;
+  left: 0;
+  width: 100vw;
   text-align: center;
+  z-index: 10;
 }
 
 .header-title {
@@ -60,14 +64,15 @@ body, html, #app {
   background: #fff;
   border-radius: 32px;
   box-shadow: 0 4px 32px rgba(0,0,0,0.25);
-  padding: 2vw 2vw;
+  padding: 0;
   display: flex;
   justify-content: center;
   align-items: center;
-  width: 100%;
-  max-width: 1000px;
+  width: 1280px;
+  height: 720px;
   min-width: 0;
-  min-height: 350px;
+  min-height: 0;
   box-sizing: border-box;
+  margin: auto;
 }
 </style>
