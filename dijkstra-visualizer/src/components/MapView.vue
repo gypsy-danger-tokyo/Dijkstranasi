@@ -3,11 +3,19 @@
     <div class="map-container">
       <div id="map" />
       <button 
+        v-if="!showClearButton"
         class="calculate-btn-floating" 
         :disabled="!canCalculate"
         @click="handleCalculate"
       >
         Calculate
+      </button>
+      <button 
+        v-else
+        class="clear-btn-floating" 
+        @click="handleClear"
+      >
+        Clear
       </button>
     </div>
   </div>
@@ -22,6 +30,7 @@ const sourceMarker = ref(null);
 const destMarker = ref(null);
 const map = ref(null);
 const isCalculating = ref(false);
+const showClearButton = ref(false);
 
 // Graph data
 const graph = ref(null);
@@ -110,11 +119,13 @@ function reconstructPath(prev, currentNodeId, startId) {
 
 // Helper: Draw blue PQ polylines
 function drawPQPolylines(pq, prev, dijkstraStartId) {
-  // Remove old PQ polylines
-  for (const poly of pqPolylines) {
-    map.value.removeLayer(poly);
+  // Remove old PQ polylines only if we're starting a new calculation
+  if (pqPolylines.length === 0) {
+    for (const poly of pqPolylines) {
+      map.value.removeLayer(poly);
+    }
+    pqPolylines = [];
   }
-  pqPolylines = [];
   // Sort PQ by distance and limit to 8 (very safe for performance)
   const pqLimited = [...pq].sort((a, b) => a.dist - b.dist).slice(0, 8);
 
@@ -143,8 +154,6 @@ function drawPQPolylines(pq, prev, dijkstraStartId) {
         } catch (e) {
           console.warn('Polyline drawing error (blue line):', e);
         }
-      } else {
-        // console.warn('PQ polyline for node', item.node, 'has less than 2 valid coordinates, not drawing.', latlngs);
       }
     }
   }
@@ -152,7 +161,7 @@ function drawPQPolylines(pq, prev, dijkstraStartId) {
 
 // Helper: Animate the final path in yellow (node by node)
 async function animateFinalPath(path, dijkstraStartId, dijkstraEndId) {
-  // Clear all blue PQ polylines first to ensure clear display
+  // Clear all blue PQ polylines only when starting to draw the final path
   for (const poly of pqPolylines) {
     map.value.removeLayer(poly);
   }
@@ -226,6 +235,12 @@ async function dijkstraWithPQVisual(adj, startId, endId) {
   let pq = [];
   let step = 0;
 
+  // // Clear any existing PQ polylines at the start of a new calculation
+  // for (const poly of pqPolylines) {
+  //   map.value.removeLayer(poly);
+  // }
+  // pqPolylines = [];
+
   for (const nodeId in adj) {
     dist[nodeId] = Infinity;
     prev[nodeId] = null;
@@ -234,9 +249,9 @@ async function dijkstraWithPQVisual(adj, startId, endId) {
   pq.push({ node: startId, dist: 0 });
 
   while (pq.length > 0) {
-    // Draw PQ polylines every 100th step only, and only if pq is not empty
-    if (step % 10 === 0 && pq.length > 0) { 
-      drawPQPolylines(pq, prev, startId); // Pass startId here
+    // Draw PQ polylines every 10th step only, and only if pq is not empty
+    if (step % 100 === 0 && pq.length > 0) { 
+      drawPQPolylines(pq, prev, startId);
     }
     pq.sort((a, b) => a.dist - b.dist);
     const { node: u } = pq.shift();
@@ -354,7 +369,35 @@ const handleCalculate = async () => {
     if (sourceMarker.value) sourceMarker.value.dragging.enable();
     if (destMarker.value) destMarker.value.dragging.enable();
     isCalculating.value = false;
+    showClearButton.value = true;
   }, 800);
+};
+
+// Add clear handler function
+const handleClear = () => {
+  // Remove path
+  if (pathPolyline) {
+    map.value.removeLayer(pathPolyline);
+    pathPolyline = null;
+  }
+  
+  // Remove PQ polylines
+  for (const poly of pqPolylines) {
+    map.value.removeLayer(poly);
+  }
+  pqPolylines = [];
+  
+  // Remove markers
+  if (sourceMarker.value) {
+    map.value.removeLayer(sourceMarker.value);
+    sourceMarker.value = null;
+  }
+  if (destMarker.value) {
+    map.value.removeLayer(destMarker.value);
+    destMarker.value = null;
+  }
+  
+  showClearButton.value = false;
 };
 
 onMounted(() => {
@@ -480,6 +523,31 @@ onMounted(() => {
   cursor: not-allowed;
   box-shadow: none;
   opacity: 0.7;
+}
+
+.clear-btn-floating {
+  position: absolute;
+  top: 24px;
+  right: 32px;
+  z-index: 1000;
+  width: 160px;
+  height: 44px;
+  background: #ff3b3b;
+  border: none;
+  border-radius: 22px;
+  color: #fff;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 0 20px rgba(255, 59, 59, 0.5);
+  opacity: 0.95;
+}
+
+.clear-btn-floating:hover {
+  transform: translateY(-2px) scale(1.04);
+  box-shadow: 0 0 30px rgba(255, 59, 59, 0.7);
+  opacity: 1;
 }
 
 :deep(.marker-pin) {
