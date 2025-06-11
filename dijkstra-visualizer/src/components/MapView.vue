@@ -250,7 +250,7 @@ async function dijkstraWithPQVisual(adj, startId, endId) {
 
   while (pq.length > 0) {
     // Draw PQ polylines every 10th step only, and only if pq is not empty
-    if (step % 100 === 0 && pq.length > 0) { 
+    if (step % 50=== 0 && pq.length > 0) { 
       drawPQPolylines(pq, prev, startId);
     }
     pq.sort((a, b) => a.dist - b.dist);
