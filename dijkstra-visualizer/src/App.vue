@@ -2,7 +2,7 @@
   <div class="app-background">
     <div class="header-box">
       <div class="header-title">DIJKSTRANASI</div>
-      <div class="header-subtitle">A SHORTEST PATH VISUALIZER</div>
+      <div class="header-subtitle">A shortest path visualizer</div>
     </div>
     <div class="center-card">
       <MapView />
@@ -42,14 +42,16 @@ body, html, #app {
   -webkit-backdrop-filter: blur(16px) saturate(180%);
   border-radius: 24px;
   box-shadow: 0 0 12px 2px rgba(0, 255, 255, 0.10);
-  padding: 32px 48px 16px 48px;
-  margin: 60px auto 0 auto;
-  width: fit-content;
-  min-width: 400px;
+  padding: 30px 20px 30px 20px;
+  margin: auto;
+  margin-top: 40px;
+  width: 20%;
+  min-width: fit-content;
   display: flex;
   flex-direction: column;
   align-items: center;
-  border: 2.5px solid #00f0ff;
+  justify-content: center;
+  /* border: 2px solid #00f0ff; */
   transition: box-shadow 0.4s, border-color 0.4s, transform 0.4s;
 }
 
@@ -61,7 +63,7 @@ body, html, #app {
 
 .header-title {
   font-family: 'Orbitron', 'Arial', sans-serif;
-  font-size: 2.8rem;
+  font-size: 2.0rem;
   font-weight: bold;
   letter-spacing: 0.1em;
   background: linear-gradient(90deg, #00f0ff, #6dd5fa, #2980b9);
@@ -82,19 +84,20 @@ body, html, #app {
   background: rgba(255, 255, 255, 0.15);
   backdrop-filter: blur(16px) saturate(180%);
   -webkit-backdrop-filter: blur(16px) saturate(180%);
-  border-radius: 32px;
+  /* border-radius: 32px; */
   box-shadow: 0 0 16px 2px rgba(0, 255, 255, 0.18);
   padding: 0;
   display: flex;
   justify-content: center;
   align-items: center;
-  width: 1280px;
-  height: 600px;
+  width: 75%;
+  height: 1200px;
   min-width: 0;
   min-height: 0;
   box-sizing: border-box;
-  margin: 60px auto 0 auto;
-  border: 3px solid #00f0ff;
+  margin: auto;
+  margin-top: 50px;
+  border: 2px solid #00f0ff;
   transition: box-shadow 0.3s, border-color 0.3s, transform 0.3s;
 }
 
