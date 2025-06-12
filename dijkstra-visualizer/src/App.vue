@@ -2,14 +2,19 @@
   <div class="app-background">
     <div class="header-envelope">
       <div class="header-box">
-        <div class="header-title">DIJKSTRANASI:</div>
-        <div class="header-subtitle">A shortest path visualizer</div>
+        <!-- <div class="header-title">DIJKSTRANASI:</div>
+        <div class="header-subtitle">A shortest path visualizer</div> -->
       </div>
       <button class="theme-btn" @click="toggleTheme">Change theme</button>
     </div>
     
     <div class="center-card">
-      <MapView :theme="theme"/>
+      <div class="window-controls">
+        <span class="dot close"></span>
+        <span class="dot minimize"></span>
+        <span class="dot maximize"></span>
+      </div>
+      <MapView :theme="theme" class="map-view-style"/>
     </div>
   </div>
 </template>
@@ -39,11 +44,22 @@ body, html, #app {
 .app-background {
   width: 100%;
   height: 100%;
-  background: #222 url('https://i.postimg.cc/1tzYfYj0/3d-render-flowing-network-connections-design-with-connecting-lines-dots.jpg') no-repeat center center fixed;
-  background-size: cover;
+  position: relative;
   display: flex;
   flex-direction: column;
-  position: relative;
+}
+
+.app-background::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #222 url('https://i.postimg.cc/1tzYfYj0/3d-render-flowing-network-connections-design-with-connecting-lines-dots.jpg') no-repeat center center fixed;
+  background-size: cover;
+  filter: blur(16px);
+  z-index: -1;
 }
 
 .header-envelope {
@@ -97,30 +113,66 @@ body, html, #app {
 }
 
 .center-card {
-  background: rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(16px) saturate(180%);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
-  /* border-radius: 32px; */
-  box-shadow: 0 0 16px 2px rgba(0, 255, 255, 0.18);
-  padding: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-radius: 36px;
+  box-shadow: 0 0 16px 2px rgba(0, 255, 255, 0.4), 0 8px 20px rgba(0, 0, 0, 0.3);
+  padding: 20px;
   display: flex;
-  justify-content: center;
-  align-items: center;
+  flex-direction: column;
   width: 75%;
-  height: 1200px;
+  height: 85vh;
   min-width: 0;
   min-height: 0;
   box-sizing: border-box;
   margin: auto;
-  margin-top: 50px;
-  margin-bottom: 20px;
-  border: 2px solid #00f0ff;
-  transition: box-shadow 0.3s, border-color 0.3s, transform 0.3s;
 }
 
 .center-card:hover {
-  border-color: #00f0ff;
-  box-shadow: 0 0 32px 8px #00f0ff, 0 0 16px 2px rgba(0, 255, 255, 0.18);
   transform: scale(1.025);
+}
+
+.window-controls {
+  position: relative;
+  top: unset;
+  left: unset;
+  align-self: flex-start;
+  margin-bottom: 10px;
+  display: flex;
+  gap: 8px;
+  z-index: 10;
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  opacity: 0.8;
+  transition: opacity 0.2s ease-in-out;
+}
+
+.dot:hover {
+  opacity: 1;
+}
+
+.dot.close {
+  background-color: #ff5f56;
+}
+
+.dot.minimize {
+  background-color: #ffbd2e;
+}
+
+.dot.maximize {
+  background-color: #27c93f;
+}
+
+.map-view-style {
+  width: 100%;
+  flex-grow: 1;
+  margin-top: 15px;
+  border-radius: 36px;
+  overflow: hidden;
 }
 </style>

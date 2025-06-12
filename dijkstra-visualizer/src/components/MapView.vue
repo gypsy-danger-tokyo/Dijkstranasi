@@ -32,7 +32,7 @@ import 'leaflet/dist/leaflet.css';
 import findNearestNode from "../functions/findNearestNode.js"
 import buildAdjacencyList from "../functions/buildAdjacency.js"
 import dijkstraWithPQVisual from "../functions/useDijikstra.js"
-import {animateFinalPath} from "../functions/mapDraw.js"
+import {animateFinalPath, drawPQPolylines} from "../functions/mapDraw.js"
 
 const props = defineProps({
   theme: {
@@ -40,6 +40,8 @@ const props = defineProps({
     required: true
   }
 })
+
+const emits = defineEmits(['update:showClearButton'])
 
 function applyTheme(theme) {
   // Remove existing theme classes from markers
@@ -70,6 +72,10 @@ const destMarker = ref(null);
 const map = ref(null);
 const isCalculating = ref(false);
 const showClearButton = ref(false);
+
+watch(showClearButton, (newValue) => {
+  emits('update:showClearButton', newValue);
+});
 
 const tileLayer = ref(null)
 
@@ -175,11 +181,11 @@ const handleCalculate = async () => {
   }
 
   // Run Dijkstra with PQ visualization
-  const path = await dijkstraWithPQVisual(adj, pqPolylines, sourceNode.id, destNode.id, map, nodes);
+  const path = await dijkstraWithPQVisual(adj, pqPolylines, sourceNode.id, destNode.id, map, nodes, props.theme);
 
   // Animate the final path
   if (path.length > 1) {
-     await animateFinalPath(map, path, nodes, pqPolylines, pathState); 
+     await animateFinalPath(map, path, nodes, pqPolylines, pathState, props.theme);
   } else {
     alert('No path found between the selected points or path is too short.');
   }
