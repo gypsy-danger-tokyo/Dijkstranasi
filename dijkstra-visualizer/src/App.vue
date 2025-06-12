@@ -1,17 +1,27 @@
 <template>
   <div class="app-background">
-    <div class="header-box">
-      <div class="header-title">DIJKSTRANASI</div>
-      <div class="header-subtitle">A shortest path visualizer</div>
+    <div class="header-envelope">
+      <div class="header-box">
+        <div class="header-title">DIJKSTRANASI:</div>
+        <div class="header-subtitle">A shortest path visualizer</div>
+      </div>
+      <button class="theme-btn" @click="toggleTheme">Change theme</button>
     </div>
+    
     <div class="center-card">
-      <MapView />
+      <MapView :theme="theme"/>
     </div>
   </div>
 </template>
 
 <script setup>
+import {ref} from 'vue'
 import MapView from './components/MapView.vue';
+
+const theme = ref('dark')
+function toggleTheme() {
+  theme.value = theme.value==='light' ? 'dark':'light';
+};
 </script>
 
 <style>
@@ -36,34 +46,38 @@ body, html, #app {
   position: relative;
 }
 
+.header-envelope {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding-top: 20px;
+  margin-left: 20px;
+  margin-right: 20px;
+}
+
 .header-box {
-  background: rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(16px) saturate(180%);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
-  border-radius: 24px;
-  box-shadow: 0 0 12px 2px rgba(0, 255, 255, 0.10);
-  padding: 30px 20px 30px 20px;
-  margin: auto;
-  margin-top: 40px;
+  padding: auto;
   width: 20%;
   min-width: fit-content;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 15px;
   /* border: 2px solid #00f0ff; */
   transition: box-shadow 0.4s, border-color 0.4s, transform 0.4s;
 }
 
 .header-box:hover {
-  box-shadow: 0 0 24px 6px #00f0ff, 0 0 16px 4px #00f0ff;
-  border-color: #00f0ff;
-  transform: scale(1.04);
+  transform: scale(1.05);
 }
 
 .header-title {
   font-family: 'Orbitron', 'Arial', sans-serif;
-  font-size: 2.0rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 1.5rem;
   font-weight: bold;
   letter-spacing: 0.1em;
   background: linear-gradient(90deg, #00f0ff, #6dd5fa, #2980b9);
@@ -75,8 +89,10 @@ body, html, #app {
 
 .header-subtitle {
   color: #fff;
-  font-size: 1.2rem;
-  margin-top: 8px;
+  font-size: 1rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
   letter-spacing: 0.05em;
 }
 
@@ -97,6 +113,7 @@ body, html, #app {
   box-sizing: border-box;
   margin: auto;
   margin-top: 50px;
+  margin-bottom: 20px;
   border: 2px solid #00f0ff;
   transition: box-shadow 0.3s, border-color 0.3s, transform 0.3s;
 }
