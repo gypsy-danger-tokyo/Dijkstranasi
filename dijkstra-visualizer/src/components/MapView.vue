@@ -22,15 +22,48 @@
 </template>
 
 <script setup>
+
+
+
 import L from 'leaflet';
-import { onMounted, ref, computed, nextTick } from 'vue';
+import { onMounted, ref, computed, watch } from 'vue';
 import 'leaflet/dist/leaflet.css';
 
 import findNearestNode from "../functions/findNearestNode.js"
 import buildAdjacencyList from "../functions/buildAdjacency.js"
-import reconstructPath from "../functions/reconstructPath.js"
 import dijkstraWithPQVisual from "../functions/useDijikstra.js"
-import {drawPQPolylines, animateFinalPath} from "../functions/mapDraw.js"
+import {animateFinalPath} from "../functions/mapDraw.js"
+
+const props = defineProps({
+  theme: {
+    type: String,
+    required: true
+  }
+})
+
+function applyTheme(theme) {
+  // Remove existing theme classes from markers
+  const sourceMarkers = document.querySelectorAll('.source-marker .marker-pin');
+  const destMarkers = document.querySelectorAll('.dest-marker .marker-pin');
+  
+  sourceMarkers.forEach(marker => {
+    marker.classList.remove('light', 'dark');
+    marker.classList.add(theme);
+  });
+  
+  destMarkers.forEach(marker => {
+    marker.classList.remove('light', 'dark');
+    marker.classList.add(theme);
+  });
+} 
+
+function tileURL(theme) {
+  return theme === "dark" ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" : "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+}
+
+// watch(() => props.theme, (newTheme) => {
+//   applyTheme(newTheme)
+// })
 
 const sourceMarker = ref(null);
 const destMarker = ref(null);
@@ -38,16 +71,27 @@ const map = ref(null);
 const isCalculating = ref(false);
 const showClearButton = ref(false);
 
+const tileLayer = ref(null)
+
 // Graph data
 const graph = ref(null);
 const nodes = ref([]);
 const edges = ref([]);
 
 // For path visualization
-let pathPolyline = null;
 let pqPolylines = [];
-
 const pathState = {polyline: null}
+
+function setTileTheme(theme) {
+  if(tileLayer.value) map.value.removeLayer(tileLayer.value);
+
+  tileLayer.value = L.tileLayer(tileURL(theme), {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  })
+
+  tileLayer.value.addTo(map.value)
+
+}
 
 // Load graph.json
 async function loadGraph() {
@@ -73,9 +117,9 @@ const handleCalculate = async () => {
   if (destMarker.value) destMarker.value.dragging.disable();
 
   // Remove previous path if exists
-  if (pathPolyline) {
-    map.value.removeLayer(pathPolyline);
-    pathPolyline = null;
+  if (pathState.polyline) {
+    map.value.removeLayer(pathState.polyline);
+    pathState.polyline = null;
   }
   // Remove previous PQ polylines (ensure clean slate)
   for (const poly of pqPolylines) {
@@ -177,30 +221,34 @@ const handleClear = () => {
 };
 
 onMounted(() => {
+  
   loadGraph();
+
   map.value = L.map('map').setView([25.3176, 82.9739], 14);
+  setTileTheme(props.theme)
+  applyTheme(props.theme)
 
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; <a href="https://carto.com/attributions">CARTO</a>',
-    subdomains: 'abcd',
-    maxZoom: 19
-  }).addTo(map.value);
+  watch(() => props.theme, (newTheme) => {
+    setTileTheme(newTheme)
+    applyTheme(newTheme)
+  })
 
-  // Create custom marker icons
+
+    // Create custom marker icons
   const sourceIcon = L.divIcon({
     className: 'source-marker',
-    html: '<div class="marker-pin source"></div>',
+    html: `<div class="marker-pin source ${props.theme}"></div>`,
     iconSize: [30, 42],
     iconAnchor: [15, 42]
   });
 
   const destIcon = L.divIcon({
     className: 'dest-marker',
-    html: '<div class="marker-pin destination"></div>',
+    html: `<div class="marker-pin destination ${props.theme}"></div>`,
     iconSize: [30, 42],
     iconAnchor: [15, 42]
   });
-
+ 
   // Add click handler to map
   map.value.on('click', (e) => {
     if (isCalculating.value) return; // Don't allow marker placement during calculation
@@ -350,7 +398,7 @@ onMounted(() => {
   border-radius: 50%;
 }
 
-:deep(.marker-pin.source) {
+/* :deep(.marker-pin.source) {
   background: #00f0ff;
   box-shadow: 0 0 20px #00f0ff;
 }
@@ -358,6 +406,30 @@ onMounted(() => {
 :deep(.marker-pin.destination) {
   background: #ff3b3b;
   box-shadow: 0 0 20px #ff3b3b;
+} */
+
+:deep(.marker-pin.source.light) {
+  background: #0074D9;
+  box-shadow: 0 0 20px #005fa3;
+  border: 2px solid #fff;
+}
+
+:deep(.marker-pin.destination.light) {
+  background: #FF4136;
+  box-shadow: 0 0 20px #b22222;
+  border: 2px solid #fff;
+}
+
+:deep(.marker-pin.source.dark) {
+  background: #00f0ff;
+  box-shadow: 0 0 20px #00f0ff;
+  border: 2px solid #fff;
+}
+
+:deep(.marker-pin.destination.dark) {
+  background: #ff3b3b;
+  box-shadow: 0 0 20px #ff3b3b;
+  border: 2px solid #fff;
 }
 
 :deep(.source-marker), :deep(.dest-marker) {
