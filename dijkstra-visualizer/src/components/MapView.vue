@@ -26,6 +26,12 @@ import L from 'leaflet';
 import { onMounted, ref, computed, nextTick } from 'vue';
 import 'leaflet/dist/leaflet.css';
 
+import findNearestNode from "../functions/findNearestNode.js"
+import buildAdjacencyList from "../functions/buildAdjacency.js"
+import reconstructPath from "../functions/reconstructPath.js"
+import dijkstraWithPQVisual from "../functions/useDijikstra.js"
+import {drawPQPolylines, animateFinalPath} from "../functions/mapDraw.js"
+
 const sourceMarker = ref(null);
 const destMarker = ref(null);
 const map = ref(null);
@@ -41,6 +47,8 @@ const edges = ref([]);
 let pathPolyline = null;
 let pqPolylines = [];
 
+const pathState = {polyline: null}
+
 // Load graph.json
 async function loadGraph() {
   const response = await fetch('/src/assets/graph.json');
@@ -51,238 +59,6 @@ async function loadGraph() {
   edges.value = data.edges || [];
 }
 
-// Haversine distance between two lat/lng points
-function haversine(lat1, lon1, lat2, lon2) {
-  const R = 6371e3; // metres
-  const φ1 = lat1 * Math.PI/180;
-  const φ2 = lat2 * Math.PI/180;
-  const Δφ = (lat2-lat1) * Math.PI/180;
-  const Δλ = (lon2-lon1) * Math.PI/180;
-  const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
-            Math.cos(φ1) * Math.cos(φ2) *
-            Math.sin(Δλ/2) * Math.sin(Δλ/2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-  return R * c;
-}
-
-// Find nearest node to a given lat/lng
-function findNearestNode(lat, lng) {
-  let minDist = Infinity;
-  let nearest = null;
-  for (const node of nodes.value) {
-    const dist = haversine(lat, lng, node.lat, node.lng);
-    if (dist < minDist) {
-      minDist = dist;
-      nearest = node;
-    }
-  }
-  return nearest;
-}
-
-// Build adjacency list from edges
-function buildAdjacencyList() {
-  const adj = {};
-  for (const node of nodes.value) {
-    adj[node.id] = [];
-  }
-  for (const edge of edges.value) {
-    adj[edge.from].push({
-      node: edge.to,
-      weight: edge.weight
-    });
-    adj[edge.to].push({
-      node: edge.from,
-      weight: edge.weight
-    });
-  }
-  return adj;
-}
-
-// Helper: Reconstruct path from a given node back to startId
-function reconstructPath(prev, currentNodeId, startId) {
-  const path = [];
-  let u = currentNodeId;
-  while (u !== null && u !== undefined && prev[u] !== undefined) {
-    path.unshift(u);
-    u = prev[u];
-    if (u === startId) break; // Stop when startId is reached to prevent infinite loop
-  }
-  // Ensure the startId is at the beginning of the path if it's the root of this reconstruction
-  if (u === startId && (path.length === 0 || path[0] !== startId)) {
-      path.unshift(startId);
-  } else if (u !== startId && startId !== currentNodeId) { // Path didn't fully trace back to startId, or current is not start
-      // console.warn('Path reconstruction for node', currentNodeId, 'could not trace back to startId', startId);
-      return []; // Return empty if path doesn't start from expected startId
-  }
-  return path;
-}
-
-// Helper: Draw blue PQ polylines
-function drawPQPolylines(pq, prev, dijkstraStartId) {
-  // Remove old PQ polylines only if we're starting a new calculation
-  if (pqPolylines.length === 0) {
-    for (const poly of pqPolylines) {
-      map.value.removeLayer(poly);
-    }
-    pqPolylines = [];
-  }
-  // Sort PQ by distance and limit to 8 (very safe for performance)
-  const pqLimited = [...pq].sort((a, b) => a.dist - b.dist).slice(0, 8);
-
-  for (const item of pqLimited) {
-    const path = reconstructPath(prev, item.node, dijkstraStartId);
-    
-    if (path.length > 1) {
-      const latlngs = path.map(id => {
-        const node = nodes.value.find(n => n.id === id);
-        if (!node) {
-            console.warn('Node not found for blue PQ path id:', id);
-            return null;
-        }
-        return [node.lat, node.lng];
-      }).filter(n => n !== null); // Filter out any nulls
-
-      if (latlngs.length > 1) {
-        try {
-          const poly = L.polyline(latlngs, {
-            color: '#00aaff',
-            weight: 2.5,
-            opacity: 0.7,
-            className: 'pq-blue-polyline'
-          }).addTo(map.value);
-          pqPolylines.push(poly);
-        } catch (e) {
-          console.warn('Polyline drawing error (blue line):', e);
-        }
-      }
-    }
-  }
-}
-
-// Helper: Animate the final path in yellow (node by node)
-async function animateFinalPath(path, dijkstraStartId, dijkstraEndId) {
-  // Clear all blue PQ polylines only when starting to draw the final path
-  for (const poly of pqPolylines) {
-    map.value.removeLayer(poly);
-  }
-  pqPolylines = [];
-
-  if (pathPolyline) {
-    map.value.removeLayer(pathPolyline);
-    pathPolyline = null;
-  }
-
-  const latlngs = path.map(id => {
-    const node = nodes.value.find(n => n.id === id);
-    if (!node) {
-      console.warn('Node not found for final path id:', id);
-      return null; // Handle missing nodes gracefully
-    }
-    return [node.lat, node.lng];
-  }).filter(n => n !== null); // Filter out any nulls from missing nodes
-
-  console.log('Final path node IDs for animation:', path); 
-  console.log('Final path coordinates for yellow line animation:', latlngs);
-
-  if (latlngs.length > 1) {
-    let animatedLatLngs = [];
-    for (let i = 0; i < latlngs.length; i++) {
-      animatedLatLngs.push(latlngs[i]);
-      if (pathPolyline) map.value.removeLayer(pathPolyline);
-      
-      // Create the main path
-      pathPolyline = L.polyline(animatedLatLngs, {
-        color: '#ffff00',
-        weight: 4,
-        opacity: 0.95,
-        className: 'neon-path-polyline-final'
-      }).addTo(map.value);
-
-      // Add glowing tip if we have more than one point
-      if (i > 0) {
-        const tipLatLngs = [latlngs[i-1], latlngs[i]];
-        const tipPolyline = L.polyline(tipLatLngs, {
-          color: '#ffffff',
-          weight: 6,
-          opacity: 0.8,
-          className: 'neon-path-tip'
-        }).addTo(map.value);
-        
-        // Remove the tip after a short delay
-        setTimeout(() => {
-          map.value.removeLayer(tipPolyline);
-        }, 69);
-      }
-      
-      await new Promise(res => setTimeout(res, 69)); // Increased delay for slower animation
-    }
-  } else {
-    console.warn('Final path has less than 2 valid coordinates for animation, not drawing.', latlngs);
-    // Provide more specific alert if no path or invalid path
-    if (path.length === 0) {
-        alert('No path found between the selected points.');
-    } else {
-        alert('Path found but invalid coordinates for drawing animation.');
-    }
-  }
-}
-
-// Dijkstra's algorithm with PQ visualization
-async function dijkstraWithPQVisual(adj, startId, endId) {
-  const dist = {};
-  const prev = {};
-  const visited = new Set();
-  let pq = [];
-  let step = 0;
-
-  // // Clear any existing PQ polylines at the start of a new calculation
-  // for (const poly of pqPolylines) {
-  //   map.value.removeLayer(poly);
-  // }
-  // pqPolylines = [];
-
-  for (const nodeId in adj) {
-    dist[nodeId] = Infinity;
-    prev[nodeId] = null;
-  }
-  dist[startId] = 0;
-  pq.push({ node: startId, dist: 0 });
-
-  while (pq.length > 0) {
-    // Draw PQ polylines every 10th step only, and only if pq is not empty
-    if (step % 50=== 0 && pq.length > 0) { 
-      drawPQPolylines(pq, prev, startId);
-    }
-    pq.sort((a, b) => a.dist - b.dist);
-    const { node: u } = pq.shift();
-    if (visited.has(u)) continue;
-    visited.add(u);
-    if (u === endId) break;
-    for (const neighbor of adj[u]) {
-      const alt = dist[u] + neighbor.weight;
-      if (alt < dist[neighbor.node]) {
-        dist[neighbor.node] = alt;
-        prev[neighbor.node] = u;
-        pq.push({ node: neighbor.node, dist: alt });
-      }
-    }
-    step++;
-    // Add minimal delay to prevent browser overload
-    await new Promise(res => setTimeout(res, 0)); // Reduced from 1ms to 0.5ms
-  }
-
-  // Reconstruct final path (using the new helper function)
-  const finalPath = reconstructPath(prev, endId, startId); // Use helper for final path
-
-  console.log('Dijkstra path node IDs (after algorithm):', finalPath);
-
-  // If the loop finished and endId was visited, it means a path was found
-  if (visited.has(endId)) {
-    return finalPath;
-  } else {
-    return []; // No path found
-  }
-}
 
 const canCalculate = computed(() => {
   return sourceMarker.value && destMarker.value && !isCalculating.value;
@@ -310,8 +86,8 @@ const handleCalculate = async () => {
   // Find nearest nodes to markers
   const sourceLatLng = sourceMarker.value.getLatLng();
   const destLatLng = destMarker.value.getLatLng();
-  const sourceNode = findNearestNode(sourceLatLng.lat, sourceLatLng.lng);
-  const destNode = findNearestNode(destLatLng.lat, destLatLng.lng);
+  const sourceNode = findNearestNode(nodes, sourceLatLng.lat, sourceLatLng.lng);
+  const destNode = findNearestNode(nodes, destLatLng.lat, destLatLng.lng);
 
   // Debug: Log nearest nodes and coordinates
   console.log('Source marker (lat, lng):', sourceLatLng.lat, sourceLatLng.lng);
@@ -342,7 +118,7 @@ const handleCalculate = async () => {
   });
 
   // Build adjacency list
-  const adj = buildAdjacencyList();
+  const adj = buildAdjacencyList(nodes, edges);
 
   // Debug: Check if adjacency list contains source/dest nodes and has edges
   if (!adj[sourceNode.id] || adj[sourceNode.id].length === 0 || !adj[destNode.id] || adj[destNode.id].length === 0) {
@@ -355,11 +131,11 @@ const handleCalculate = async () => {
   }
 
   // Run Dijkstra with PQ visualization
-  const path = await dijkstraWithPQVisual(adj, sourceNode.id, destNode.id);
+  const path = await dijkstraWithPQVisual(adj, pqPolylines, sourceNode.id, destNode.id, map, nodes);
 
   // Animate the final path
   if (path.length > 1) {
-    await animateFinalPath(path, sourceNode.id, destNode.id); 
+     await animateFinalPath(map, path, nodes, pqPolylines, pathState); 
   } else {
     alert('No path found between the selected points or path is too short.');
   }
@@ -376,9 +152,9 @@ const handleCalculate = async () => {
 // Add clear handler function
 const handleClear = () => {
   // Remove path
-  if (pathPolyline) {
-    map.value.removeLayer(pathPolyline);
-    pathPolyline = null;
+  if (pathState.polyline) {
+    map.value.removeLayer(pathState.polyline);
+    pathState.polyline = null;
   }
   
   // Remove PQ polylines
@@ -466,12 +242,17 @@ onMounted(() => {
 });
 </script>
 
+
+<!-- Styling -->
 <style scoped>
 .map-wrapper {
   width: 100%;
   height: 100%;
   display: flex;
   flex-direction: column;
+  margin: auto;
+  justify-content: center;
+  align-items: center;
 }
 
 .map-container {
@@ -487,9 +268,9 @@ onMounted(() => {
 #map {
   width: 100%;
   height: 100%;
-  border-radius: 32px;
+  /* border-radius: 32px; */
   box-shadow: 0 2px 16px rgba(0,0,0,0.10);
-  border: 4px solid #333;
+  /* border: 4px solid #333; */
   box-sizing: border-box;
 }
 
