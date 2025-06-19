@@ -39,7 +39,7 @@ export function drawPQPolylines(map, pqPolylines, nodes, pq, prev, dijkstraStart
 }
 
 // Helper: Animate the final path in yellow (node by node)
- export async function animateFinalPath(map, path, nodes, pqPolylines, pathState) {
+export async function animateFinalPath(map, path, nodes, pqPolylines, pathState, theme) {
   // Clear all blue PQ polylines only when starting to draw the final path
   for (const poly of pqPolylines) {
     map.value.removeLayer(poly);
@@ -65,6 +65,9 @@ export function drawPQPolylines(map, pqPolylines, nodes, pq, prev, dijkstraStart
   console.log('Final path node IDs for animation:', path); 
   console.log('Final path coordinates for yellow line animation:', latlngs);
 
+  // Set color based on theme
+  const finalPathColor = theme === 'light' ? '#8B4513' : '#ffff00'; // brown for light, yellow for dark
+
   if (latlngs.length > 1) {
     let animatedLatLngs = [];
     for (let i = 0; i < latlngs.length; i++) {
@@ -73,7 +76,7 @@ export function drawPQPolylines(map, pqPolylines, nodes, pq, prev, dijkstraStart
       
       // Create the main path
       pathState.polyline = L.polyline(animatedLatLngs, {
-        color: '#ffff00',
+        color: finalPathColor,
         weight: 4,
         opacity: 0.95,
         className: 'neon-path-polyline-final'

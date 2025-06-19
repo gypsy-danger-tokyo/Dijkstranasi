@@ -14,16 +14,17 @@
         <span class="dot minimize"></span>
         <span class="dot maximize"></span>
       </div>
-      <MapView :theme="theme" class="map-view-style"/>
+      <Loader :city="city" :theme="theme" class="map-view-style"/>
     </div>
   </div>
 </template>
 
 <script setup>
 import {ref} from 'vue'
-import MapView from './components/MapView.vue';
+import Loader from './components/Loader.vue';
 
 const theme = ref('dark')
+const city = ref('mumbai') // Default city, can be changed later from landing page
 function toggleTheme() {
   theme.value = theme.value==='light' ? 'dark':'light';
 };
@@ -127,10 +128,12 @@ body, html, #app {
   min-height: 0;
   box-sizing: border-box;
   margin: auto;
+  transition: transform 0.35s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.35s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .center-card:hover {
-  transform: scale(1.025);
+  transform: scale(1.035);
+  box-shadow: 0 0 32px 6px rgba(0, 255, 255, 0.5), 0 16px 40px rgba(0, 0, 0, 0.4);
 }
 
 .window-controls {

@@ -38,6 +38,11 @@ const props = defineProps({
   theme: {
     type: String,
     required: true
+  },
+  city: {
+    type: String,
+    required: false,
+    default: ''
   }
 })
 
@@ -101,7 +106,11 @@ function setTileTheme(theme) {
 
 // Load graph.json
 async function loadGraph() {
-  const response = await fetch('/src/assets/graph.json');
+  let graphFile = 'graph.json';
+  if (props.city) {
+    graphFile = props.city.toLowerCase() + '.json';
+  }
+  const response = await fetch(`/src/assets/${graphFile}`);
   const data = await response.json();
   console.log('Loaded graph:', data);
   graph.value = data;
@@ -192,8 +201,7 @@ const handleCalculate = async () => {
 
   // Calculation done
   setTimeout(() => {
-    if (sourceMarker.value) sourceMarker.value.dragging.enable();
-    if (destMarker.value) destMarker.value.dragging.enable();
+    // Do not re-enable dragging after calculation
     isCalculating.value = false;
     showClearButton.value = true;
   }, 800);
@@ -230,7 +238,18 @@ onMounted(() => {
   
   loadGraph();
 
-  map.value = L.map('map').setView([25.3176, 82.9739], 14);
+  // Determine center based on city
+  let cityCenters = {
+    mumbai: [19.0760, 72.8777],
+    bangalore: [12.9716, 77.5946],
+    chennai: [13.0827, 80.2707],
+    ranchi: [23.3441, 85.3096],
+    varanasi: [25.3176, 82.9739],
+    delhi: [28.6139, 77.2090],
+  };
+  let center = cityCenters[props.city?.toLowerCase?.()] || [25.3176, 82.9739]; // Default: Varanasi
+
+  map.value = L.map('map').setView(center, 14);
   setTileTheme(props.theme)
   applyTheme(props.theme)
 
