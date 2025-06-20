@@ -23,8 +23,6 @@
 
 <script setup>
 
-
-
 import L from 'leaflet';
 import { onMounted, ref, computed, watch } from 'vue';
 import 'leaflet/dist/leaflet.css';
@@ -37,7 +35,8 @@ import {animateFinalPath, drawPQPolylines} from "../functions/mapDraw.js"
 const props = defineProps({
   theme: {
     type: String,
-    required: true
+    required: false,
+    default: 'dark'
   },
   city: {
     type: String,
@@ -435,13 +434,13 @@ onMounted(() => {
 
 :deep(.marker-pin.source.light) {
   background: #0074D9;
-  box-shadow: 0 0 20px #005fa3;
+  box-shadow: none;
   border: 2px solid #fff;
 }
 
 :deep(.marker-pin.destination.light) {
   background: #FF4136;
-  box-shadow: 0 0 20px #b22222;
+  box-shadow: none;
   border: 2px solid #fff;
 }
 
@@ -478,5 +477,11 @@ onMounted(() => {
   filter: drop-shadow(0 0 12px #ffffff) 
           drop-shadow(0 0 24px #ffffff)
           drop-shadow(0 0 36px #ffffff);
+}
+
+.plain-path-polyline-final {
+  filter: none !important;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 </style>

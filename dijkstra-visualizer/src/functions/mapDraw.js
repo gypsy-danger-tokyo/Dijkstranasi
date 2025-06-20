@@ -66,7 +66,7 @@ export async function animateFinalPath(map, path, nodes, pqPolylines, pathState,
   console.log('Final path coordinates for yellow line animation:', latlngs);
 
   // Set color based on theme
-  const finalPathColor = theme === 'light' ? '#8B4513' : '#ffff00'; // brown for light, yellow for dark
+  const finalPathColor = theme === 'light' ? '#0074D9' : '#ffff00'; // blue for light, yellow for dark
 
   if (latlngs.length > 1) {
     let animatedLatLngs = [];
@@ -79,11 +79,11 @@ export async function animateFinalPath(map, path, nodes, pqPolylines, pathState,
         color: finalPathColor,
         weight: 4,
         opacity: 0.95,
-        className: 'neon-path-polyline-final'
+        className: theme === 'light' ? 'plain-path-polyline-final' : 'neon-path-polyline-final'
       }).addTo(map.value);
 
-      // Add glowing tip if we have more than one point
-      if (i > 0) {
+      // Add glowing tip if we have more than one point and theme is dark
+      if (i > 0 && theme !== 'light') {
         const tipLatLngs = [latlngs[i-1], latlngs[i]];
         const tipPolyline = L.polyline(tipLatLngs, {
           color: '#ffffff',
@@ -91,7 +91,6 @@ export async function animateFinalPath(map, path, nodes, pqPolylines, pathState,
           opacity: 0.8,
           className: 'neon-path-tip'
         }).addTo(map.value);
-        
         // Remove the tip after a short delay
         setTimeout(() => {
           map.value.removeLayer(tipPolyline);
