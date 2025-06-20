@@ -1,33 +1,39 @@
 <template>
   <div class="app-background">
-    <div class="header-envelope">
-      <div class="header-box">
-        <!-- <div class="header-title">DIJKSTRANASI:</div>
-        <div class="header-subtitle">A shortest path visualizer</div> -->
+    <template v-if="!isLanding">
+      <div class="header-envelope">
+        <div class="header-box">
+          <div class="header-title">DIJKSTRANASI</div>
+        </div>
+        <button class="theme-btn" @click="toggleTheme">Change theme</button>
       </div>
-      <button class="theme-btn" @click="toggleTheme">Change theme</button>
-    </div>
-    
-    <div class="center-card">
-      <div class="window-controls">
-        <span class="dot close"></span>
-        <span class="dot minimize"></span>
-        <span class="dot maximize"></span>
+      <div class="center-card">
+        <div class="window-controls">
+          <span class="dot close"></span>
+          <span class="dot minimize"></span>
+          <span class="dot maximize"></span>
+        </div>
+        <router-view :theme="theme" />
       </div>
-      <Loader :city="city" :theme="theme" class="map-view-style"/>
-    </div>
+    </template>
+    <template v-else>
+      <router-view />
+    </template>
   </div>
 </template>
 
 <script setup>
-import {ref} from 'vue'
-import Loader from './components/Loader.vue';
+import { ref, provide, computed } from 'vue'
+import { useRoute } from 'vue-router'
 
 const theme = ref('dark')
-const city = ref('mumbai') // Default city, can be changed later from landing page
 function toggleTheme() {
-  theme.value = theme.value==='light' ? 'dark':'light';
-};
+  theme.value = theme.value === 'light' ? 'dark' : 'light';
+}
+provide('theme', theme)
+
+const route = useRoute()
+const isLanding = computed(() => route.name === 'Landing' || route.path === '/')
 </script>
 
 <style>
@@ -67,7 +73,6 @@ body, html, #app {
   display: flex;
   align-items: center;
   justify-content: space-between;
-
   padding-top: 20px;
   margin-left: 20px;
   margin-right: 20px;
@@ -81,7 +86,6 @@ body, html, #app {
   align-items: center;
   justify-content: center;
   gap: 15px;
-  /* border: 2px solid #00f0ff; */
   transition: box-shadow 0.4s, border-color 0.4s, transform 0.4s;
 }
 
