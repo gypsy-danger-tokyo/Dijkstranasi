@@ -42,7 +42,7 @@ edges = [
 #         'addressdetails': 1,
 #     }
 #     headers = {
-#         'User-Agent': 'dijkstra-visualizer/1.0 (karekarayoosh@gmail.com)'
+#         'User-Agent': 'dijkstra-visualizer/1.0 (email@gmail.com)'
 #     }
 
 #     try:
