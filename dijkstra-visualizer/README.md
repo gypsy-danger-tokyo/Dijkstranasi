@@ -11,6 +11,8 @@ Dijkstranasi is an interactive web application that visualizes the shortest path
 
 ## Demo
 
+Try it live: [https://dijktranasi.vercel.app/](https://dijktranasi.vercel.app/)
+
 ![App Screenshot](public/path.png)
 
 ## Getting Started
