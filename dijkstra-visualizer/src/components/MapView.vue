@@ -109,7 +109,7 @@ async function loadGraph() {
   if (props.city) {
     graphFile = props.city.toLowerCase() + '.json';
   }
-  const response = await fetch(`/src/assets/${graphFile}`);
+  const response = await fetch(`/${graphFile}`);
   const data = await response.json();
   console.log('Loaded graph:', data);
   graph.value = data;
