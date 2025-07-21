@@ -18,8 +18,9 @@
             v-for="(city, idx) in cities"
             :key="city.value"
             :class="['dial-city', { selected: idx === selectedIdx }]"
-            :style="getCityStyle(idx)"
-            @click="selectCity(idx)"
+            :style="{ '--city-pos': getCityTransform(idx) }"
+            @mouseenter="selectCity(idx)"
+            @click="goToMap"
           >
             {{ city.label }}
           </div>
@@ -52,12 +53,10 @@ function selectCity(idx) {
   selectedIdx.value = idx
 }
 
-function getCityStyle(idx) {
+function getCityTransform(idx) {
   const total = cities.length
   const angle = (360 / total) * idx - 90
-  return {
-    transform: `rotate(${angle}deg) translate(0, -7.5em) rotate(${-angle}deg)`
-  }
+  return `rotate(${angle}deg) translate(0, -7.5em) rotate(${-angle}deg)`
 }
 
 function goToMap() {
@@ -131,17 +130,23 @@ function goToMap() {
   backdrop-filter: blur(20px) saturate(180%);
   border-radius: 36px;
   box-shadow: 0 0 16px 2px rgba(0, 255, 255, 0.4), 0 8px 20px rgba(0, 0, 0, 0.3);
-  padding: 32px 20px 24px 20px;
-  display: flex;
-  flex-direction: column;
-  width: 90vw;
-  max-width: 480px;
+  width: min(90vw, 480px);
+  height: min(90vw, 480px);
+  aspect-ratio: 1 / 1;
   min-width: 0;
   min-height: 0;
   box-sizing: border-box;
-  margin: 40px auto 30px auto;
+  margin: auto;
   align-items: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   transition: transform 0.35s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.35s cubic-bezier(0.23, 1, 0.32, 1);
+  padding: 32px 20px 24px 20px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
 }
 .window-controls {
   align-self: flex-start;
@@ -196,17 +201,26 @@ function goToMap() {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+  transition: transform 0.38s cubic-bezier(.34,1.56,.64,1), background 0.2s, color 0.2s, box-shadow 0.2s;
   box-shadow: 0 0 8px 1px rgba(0,255,255,0.12);
   border: 1.5px solid transparent;
   user-select: none;
+  transform: var(--city-pos, none) scale(1);
 }
 .dial-city.selected {
   background: #00f0ff;
   color: #222;
   border: 1.5px solid #fff;
-  box-shadow: 0 0 16px 2px #00f0ff;
+  box-shadow: none;
   z-index: 2;
+}
+.dial-city:hover {
+  background: #00f0ff;
+  color: #222;
+  box-shadow: 0 0 32px 8px #00f0ff, 0 0 8px 2px #fff;
+  border: 1.5px solid #fff;
+  transform: var(--city-pos, none) scale(1.28);
+  z-index: 3;
 }
 .dial-center {
   position: absolute;
@@ -255,6 +269,10 @@ function goToMap() {
 @media (max-width: 600px) {
   .center-card.landing-card {
     max-width: 98vw;
+    max-height: 98vw;
+    width: 98vw;
+    height: 98vw;
+    aspect-ratio: 1 / 1;
     padding: 18px 2vw 12px 2vw;
   }
   .dial-wheel {
@@ -267,6 +285,7 @@ function goToMap() {
     font-size: 0.95em;
     margin-left: -2.1em;
     margin-top: -0.85em;
+    padding: 5px 8px 5px 8px;
   }
   .dial-center {
     width: 3.2em;

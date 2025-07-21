@@ -233,6 +233,25 @@ const handleClear = () => {
   showClearButton.value = false;
 };
 
+// Create custom marker icons
+function createSourceIcon(theme) {
+  return L.divIcon({
+    className: 'source-marker',
+    html: `<div class="marker-pin source ${theme}"></div>`,
+    iconSize: [30, 42],
+    iconAnchor: [15, 42]
+  });
+}
+
+function createDestIcon(theme) {
+  return L.divIcon({
+    className: 'dest-marker',
+    html: `<div class="marker-pin destination ${theme}"></div>`,
+    iconSize: [30, 42],
+    iconAnchor: [15, 42]
+  });
+}
+
 onMounted(() => {
   
   loadGraph();
@@ -255,23 +274,19 @@ onMounted(() => {
   watch(() => props.theme, (newTheme) => {
     setTileTheme(newTheme)
     applyTheme(newTheme)
+    // Update marker icons to match new theme
+    if (sourceMarker.value) {
+      sourceMarker.value.setIcon(createSourceIcon(newTheme));
+    }
+    if (destMarker.value) {
+      destMarker.value.setIcon(createDestIcon(newTheme));
+    }
   })
 
 
     // Create custom marker icons
-  const sourceIcon = L.divIcon({
-    className: 'source-marker',
-    html: `<div class="marker-pin source ${props.theme}"></div>`,
-    iconSize: [30, 42],
-    iconAnchor: [15, 42]
-  });
-
-  const destIcon = L.divIcon({
-    className: 'dest-marker',
-    html: `<div class="marker-pin destination ${props.theme}"></div>`,
-    iconSize: [30, 42],
-    iconAnchor: [15, 42]
-  });
+  const sourceIcon = createSourceIcon(props.theme);
+  const destIcon = createDestIcon(props.theme);
  
   // Add click handler to map
   map.value.on('click', (e) => {
@@ -279,7 +294,7 @@ onMounted(() => {
     const { lat, lng } = e.latlng;
     if (!sourceMarker.value) {
       sourceMarker.value = L.marker([lat, lng], { 
-        icon: sourceIcon,
+        icon: createSourceIcon(props.theme),
         draggable: true
       }).addTo(map.value);
       sourceMarker.value.on('dragend', (e) => {
@@ -288,7 +303,7 @@ onMounted(() => {
       console.log('Source set at:', lat, lng);
     } else if (!destMarker.value) {
       destMarker.value = L.marker([lat, lng], { 
-        icon: destIcon,
+        icon: createDestIcon(props.theme),
         draggable: true
       }).addTo(map.value);
       destMarker.value.on('dragend', (e) => {
@@ -298,7 +313,7 @@ onMounted(() => {
     } else {
       map.value.removeLayer(sourceMarker.value);
       sourceMarker.value = L.marker([lat, lng], { 
-        icon: sourceIcon,
+        icon: createSourceIcon(props.theme),
         draggable: true
       }).addTo(map.value);
       sourceMarker.value.on('dragend', (e) => {
